@@ -1,11 +1,24 @@
 export type DayOfWeek = 'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes' | 'Sábado';
 
-export type AppView =
+export type UserRole = 'student' | 'teacher' | 'director';
+
+export type StudentView =
   | 'dashboard'
   | 'enrollment'
   | 'schedule'
   | 'grades'
   | 'certificates';
+
+export type TeacherView =
+  | 'teacher-dashboard'
+  | 'teacher-grades'
+  | 'teacher-attendance';
+
+export type DirectorView =
+  | 'director-alerts'
+  | 'director-reports';
+
+export type AppView = StudentView | TeacherView | DirectorView;
 
 export interface ScheduleBlock {
   day: DayOfWeek;
@@ -34,6 +47,7 @@ export interface Course {
 }
 
 export interface StudentProfile {
+  id: string;
   name: string;
   rut: string;
   email: string;
@@ -43,7 +57,14 @@ export interface StudentProfile {
   academicStatus: 'Regular' | 'Suspendido' | 'Egresado';
   currentPeriod: string;
   cohort: number;
-  approvedCourses: string[]; // course codes already passed
+  approvedCourses: string[];
+}
+
+export interface AuthSession {
+  role: UserRole;
+  displayName: string;
+  headerSubtitle: string;
+  email: string;
 }
 
 export interface ValidationResult {
@@ -53,6 +74,7 @@ export interface ValidationResult {
     | 'MISSING_PREREQUISITE'
     | 'ALREADY_ENROLLED'
     | 'ALREADY_SELECTED'
+    | 'MAX_CREDITS_EXCEEDED'
     | 'SCHEDULE_CONFLICT';
   message?: string;
   conflictCourseName?: string;
@@ -77,6 +99,7 @@ export interface CertificateData {
   issuedDateFormatted: string;
   verificationUrl: string;
   signatureHash: string;
+  status: 'Vigente';
 }
 
 export interface GradeRecord {
@@ -87,5 +110,51 @@ export interface GradeRecord {
   partialGrades: number[];
   average: number;
   attendancePercent: number;
-  status: 'En curso' | 'Aprobado';
+  status: 'En curso' | 'Aprobado' | 'Reprobado';
+}
+
+export interface CourseEnrollmentRosterEntry {
+  studentId: string;
+  studentName: string;
+  rut: string;
+  email: string;
+  courseCode: string;
+  partialGrades: number[]; // up to 3 partials in 1.0 - 7.0
+}
+
+export type AttendanceStatus = 'present' | 'absent';
+
+export interface AttendanceSession {
+  id: string;
+  courseCode: string;
+  date: string; // YYYY-MM-DD
+  label: string;
+  closed: boolean;
+  records: Record<string, AttendanceStatus>;
+}
+
+export type RiskLevel = 'critical' | 'moderate' | 'none';
+
+export interface StudentRiskSummary {
+  studentId: string;
+  studentName: string;
+  rut: string;
+  career: string;
+  overallAverage: number;
+  overallAttendance: number;
+  riskLevel: RiskLevel;
+  riskReasons: string[];
+  coursesAffected: string[];
+  derivedToTutoring: boolean;
+  derivedAt?: string;
+}
+
+export interface HistoricalPeriodReportRow {
+  period: string;
+  courseCode: string;
+  courseName: string;
+  enrolledCount: number;
+  approvedRate: number;
+  failedRate: number;
+  absenceRate: number;
 }
