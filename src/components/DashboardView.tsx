@@ -68,7 +68,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       view: 'certificates',
       title: 'Certificados Digitales',
       description: 'Emite al instante tu Certificado de Alumno Regular con folio único y código QR.',
-      meta: 'Firma Electrónica Avanzada',
+      meta: 'Validación digital con folio y QR',
       icon: FileCheck2,
     },
   ];

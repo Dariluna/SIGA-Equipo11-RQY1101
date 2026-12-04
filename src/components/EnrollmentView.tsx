@@ -17,7 +17,7 @@ import {
   EnrollmentReceipt,
   StudentProfile,
 } from '../types/academic';
-import { canSelectCourse } from '../utils/academicRules';
+import { calculateCreditsProgress, canSelectCourse } from '../utils/academicRules';
 
 interface EnrollmentViewProps {
   student: StudentProfile;
@@ -114,6 +114,7 @@ export const EnrollmentView: React.FC<EnrollmentViewProps> = ({
 
   const selectedCredits = selectedCourses.reduce((sum, c) => sum + c.credits, 0);
   const currentCredits = enrolledCourses.reduce((sum, c) => sum + c.credits, 0);
+  const creditsProgress = calculateCreditsProgress(enrolledCourses, selectedCourses);
 
   return (
     <div className="space-y-6">
@@ -135,6 +136,49 @@ export const EnrollmentView: React.FC<EnrollmentViewProps> = ({
           Carga actual: <span className="font-bold text-[#1B365D]">{enrolledCourses.length}</span> ramos ({currentCredits} cr.)
         </div>
       </div>
+
+      {/* Real-Time Credits Progress Indicator (HU-03.1) */}
+      <section
+        aria-label="Indicador de créditos inscritos"
+        data-testid="credits-progress-panel"
+        className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="text-sm font-semibold text-[#1B365D]">
+            Créditos inscritos:{' '}
+            <span
+              data-testid="credits-progress-counter"
+              className="font-mono tabular-nums text-[#0284C7]"
+            >
+              {creditsProgress.totalCredits} / {creditsProgress.maxCredits} créditos máx.
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 font-mono tabular-nums">
+            {creditsProgress.enrolledCredits} confirmados
+            {creditsProgress.selectedCredits > 0 && (
+              <span> + {creditsProgress.selectedCredits} en selección actual</span>
+            )}
+          </p>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-valuenow={creditsProgress.totalCredits}
+          aria-valuemin={0}
+          aria-valuemax={creditsProgress.maxCredits}
+          aria-label="Progreso de créditos semestrales"
+          className="mt-2.5 h-2.5 w-full rounded-full bg-slate-100 overflow-hidden"
+        >
+          <div
+            className={`h-full rounded-full transition-all duration-200 ${
+              creditsProgress.totalCredits >= creditsProgress.maxCredits
+                ? 'bg-amber-500'
+                : 'bg-[#0284C7]'
+            }`}
+            style={{ width: `${creditsProgress.percent}%` }}
+          />
+        </div>
+      </section>
 
       {/* Confirmation Receipt Banner */}
       {lastReceipt && (

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   CheckCircle2,
+  Eye,
   FileCheck2,
   Printer,
   RefreshCw,
@@ -15,14 +16,18 @@ interface CertificateViewProps {
   student: StudentProfile;
   enrolledCourses: Course[];
   certificate: CertificateData | null;
+  certificateHistory: CertificateData[];
   onEmitCertificate: (cert: CertificateData) => void;
+  onSelectHistoricalCertificate: (cert: CertificateData) => void;
 }
 
 export const CertificateView: React.FC<CertificateViewProps> = ({
   student,
   enrolledCourses,
   certificate,
+  certificateHistory,
   onEmitCertificate,
+  onSelectHistoricalCertificate,
 }) => {
   const [qrSvg, setQrSvg] = useState<string>('');
 
@@ -71,7 +76,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       <div className="no-print flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <p className="text-xs sm:text-sm font-medium text-[#0284C7]">
-            Documentación Electrónica · Ley N° 19.799
+            Validación digital mediante folio único y código QR verificable
           </p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold text-[#1B365D] tracking-tight">
             Certificados Digitales
@@ -221,20 +226,19 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             </p>
           </div>
 
-          {/* Electronic Signature Seal & Real QR Verification Footer */}
+          {/* Digital Validation Seal & Real QR Verification Footer */}
           <footer className="mt-6 pt-5 border-t border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-5">
-            {/* Digital Signature Seal */}
             <div className="flex items-start gap-3.5 max-w-md">
               <div className="w-12 h-12 rounded-xl bg-[#1B365D] text-white flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-6 h-6 text-sky-300" />
               </div>
               <div className="text-xs space-y-1">
-                <p className="font-bold text-[#1B365D] uppercase tracking-wide flex items-center gap-1.5">
+                <p className="font-bold text-[#1B365D] flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  Firma Electrónica Avanzada · Ley N° 19.799
+                  <span>Validación digital mediante folio único y código QR verificable</span>
                 </p>
                 <p className="text-slate-600">
-                  Documento firmado electrónicamente por Secretaría General — Universidad Politécnica del Sur.
+                  Documento emitido por Secretaría General — Universidad Politécnica del Sur.
                 </p>
                 <p className="font-mono text-[11px] text-slate-500">
                   Código de integridad: {certificate.signatureHash}
@@ -262,6 +266,98 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             </div>
           </footer>
         </article>
+      )}
+
+      {/* Issued Certificates History (HU-06) */}
+      {certificateHistory.length > 0 && (
+        <section
+          aria-label="Historial de Certificados Emitidos"
+          data-testid="certificate-history-section"
+          className="no-print max-w-4xl mx-auto space-y-3 pt-2"
+        >
+          <h2 className="text-base sm:text-lg font-bold text-[#1B365D]">
+            Historial de Certificados Emitidos
+          </h2>
+
+          {/* Desktop Table */}
+          <div className="hidden sm:block bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                  <th className="py-3 px-4">Folio</th>
+                  <th className="py-3 px-4">Fecha y hora</th>
+                  <th className="py-3 px-4">Estado</th>
+                  <th className="py-3 px-4 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {certificateHistory.map((item) => {
+                  const isCurrent = certificate?.folio === item.folio;
+                  return (
+                    <tr
+                      key={item.folio}
+                      className={isCurrent ? 'bg-[#0284C7]/5' : 'hover:bg-slate-50/70'}
+                    >
+                      <td className="py-3 px-4 font-mono font-semibold tabular-nums text-[#1B365D]">
+                        {item.folio}
+                      </td>
+                      <td className="py-3 px-4 font-mono tabular-nums text-xs text-slate-600">
+                        {item.issuedAt}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          {item.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onSelectHistoricalCertificate(item)}
+                          className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#1B365D] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#0284C7]" />
+                          <span>Ver / Re-descargar</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Cards (< 640px) */}
+          <div className="sm:hidden space-y-2.5">
+            {certificateHistory.map((item) => (
+              <div
+                key={item.folio}
+                className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono font-bold tabular-nums text-[#1B365D]">
+                    {item.folio}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {item.status}
+                  </span>
+                </div>
+                <p className="text-xs font-mono tabular-nums text-slate-600">
+                  {item.issuedAt}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onSelectHistoricalCertificate(item)}
+                  className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[#1B365D] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5 text-[#0284C7]" />
+                  <span>Ver / Re-descargar</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

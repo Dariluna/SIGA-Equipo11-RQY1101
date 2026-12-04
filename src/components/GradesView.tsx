@@ -1,33 +1,61 @@
 import React from 'react';
 import { Award, CheckCircle2, Clock } from 'lucide-react';
-import { Course, GradeRecord, StudentProfile } from '../types/academic';
+import {
+  AttendanceSession,
+  Course,
+  CourseEnrollmentRosterEntry,
+  GradeRecord,
+  StudentProfile,
+} from '../types/academic';
+import {
+  calculateGradeAverage,
+  calculateStudentCourseAttendance,
+} from '../utils/academicRules';
 
 interface GradesViewProps {
   student: StudentProfile;
-  grades: GradeRecord[];
+  historicalGrades: GradeRecord[];
   enrolledCourses: Course[];
+  roster: CourseEnrollmentRosterEntry[];
+  attendanceSessions: AttendanceSession[];
 }
 
 export const GradesView: React.FC<GradesViewProps> = ({
   student,
-  grades,
+  historicalGrades,
   enrolledCourses,
+  roster,
+  attendanceSessions,
 }) => {
-  const existingCodes = new Set(grades.map((g) => g.code));
-  const newlyEnrolledRows: GradeRecord[] = enrolledCourses
-    .filter((c) => !existingCodes.has(c.code))
-    .map((c) => ({
-      code: c.code,
-      name: c.name,
-      professor: c.professor,
-      credits: c.credits,
-      partialGrades: [],
-      average: 0,
-      attendancePercent: 100,
-      status: 'En curso',
-    }));
+  // Build live records for currently enrolled courses synced with Teacher grades & attendance
+  const activeCourseRecords: GradeRecord[] = enrolledCourses.map((course) => {
+    const rosterEntry = roster.find(
+      (r) => r.courseCode === course.code && r.studentId === student.id
+    );
+    const partialGrades = rosterEntry ? rosterEntry.partialGrades : [];
+    const average = calculateGradeAverage(partialGrades);
+    const attendancePercent = calculateStudentCourseAttendance(
+      attendanceSessions,
+      course.code,
+      student.id
+    );
 
-  const combinedRecords = [...newlyEnrolledRows, ...grades];
+    return {
+      code: course.code,
+      name: course.name,
+      professor: course.professor,
+      credits: course.credits,
+      partialGrades,
+      average,
+      attendancePercent,
+      status: 'En curso',
+    };
+  });
+
+  const activeCodes = new Set(activeCourseRecords.map((c) => c.code));
+  const pastRecords = historicalGrades.filter((g) => !activeCodes.has(g.code));
+
+  const combinedRecords = [...activeCourseRecords, ...pastRecords];
   const evaluatedRecords = combinedRecords.filter((r) => r.average > 0);
   const overallAvg =
     evaluatedRecords.length > 0
@@ -62,14 +90,20 @@ export const GradesView: React.FC<GradesViewProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <p className="text-xs font-medium text-slate-500">Promedio General Acumulado</p>
-          <p className="mt-2 text-3xl font-bold text-[#1B365D] font-mono tabular-nums">
+          <p
+            data-testid="student-overall-avg"
+            className="mt-2 text-3xl font-bold text-[#1B365D] font-mono tabular-nums"
+          >
             {overallAvg}
           </p>
           <p className="mt-1 text-xs text-slate-500">Sobre asignaturas evaluadas</p>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <p className="text-xs font-medium text-slate-500">Asistencia Promedio</p>
-          <p className="mt-2 text-3xl font-bold text-[#1B365D] font-mono tabular-nums">
+          <p
+            data-testid="student-overall-attendance"
+            className="mt-2 text-3xl font-bold text-[#1B365D] font-mono tabular-nums"
+          >
             {avgAttendance}%
           </p>
           <p className="mt-1 text-xs text-slate-500">Mínimo reglamentario: 75%</p>
@@ -98,7 +132,7 @@ export const GradesView: React.FC<GradesViewProps> = ({
           </thead>
           <tbody className="divide-y divide-slate-100 text-sm">
             {combinedRecords.map((rec) => (
-              <tr key={rec.code} className="hover:bg-slate-50/70">
+              <tr key={rec.code} data-testid={`student-grade-row-${rec.code}`} className="hover:bg-slate-50/70">
                 <td className="py-3.5 px-4 font-mono font-semibold text-[#1B365D]">
                   {rec.code}
                 </td>
@@ -111,10 +145,20 @@ export const GradesView: React.FC<GradesViewProps> = ({
                     ? rec.partialGrades.map((n) => n.toFixed(1)).join(' · ')
                     : 'Sin evaluaciones aún'}
                 </td>
-                <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-slate-900">
+                <td
+                  data-testid={`student-avg-${rec.code}`}
+                  className={`py-3.5 px-4 text-right font-mono tabular-nums font-bold ${
+                    rec.average > 0 && rec.average < 4.0 ? 'text-red-700' : 'text-slate-900'
+                  }`}
+                >
                   {rec.average > 0 ? rec.average.toFixed(1) : '—'}
                 </td>
-                <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-700">
+                <td
+                  data-testid={`student-att-${rec.code}`}
+                  className={`py-3.5 px-4 text-right font-mono tabular-nums ${
+                    rec.attendancePercent < 75 ? 'text-amber-700 font-semibold' : 'text-slate-700'
+                  }`}
+                >
                   {rec.attendancePercent}%
                 </td>
                 <td className="py-3.5 px-4 text-right">
@@ -154,6 +198,12 @@ export const GradesView: React.FC<GradesViewProps> = ({
             </div>
             <p className="text-sm font-bold text-slate-900">{rec.name}</p>
             <p className="text-xs text-slate-500">{rec.professor}</p>
+            <p className="text-xs font-mono tabular-nums text-slate-500">
+              Parciales:{' '}
+              {rec.partialGrades.length > 0
+                ? rec.partialGrades.map((n) => n.toFixed(1)).join(' · ')
+                : 'Sin evaluaciones aún'}
+            </p>
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-mono tabular-nums">
               <span className="text-slate-600">
                 Promedio:{' '}

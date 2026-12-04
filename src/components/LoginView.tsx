@@ -1,8 +1,22 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail, UserCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpenCheck,
+  Briefcase,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  UserCheck,
+} from 'lucide-react';
 import { UpsurCrest } from './UpsurCrest';
 import { validateLoginForm } from '../utils/academicRules';
-import { DEMO_STUDENT } from '../data/mockAcademicData';
+import {
+  DEMO_DIRECTOR,
+  DEMO_STUDENT,
+  DEMO_TEACHER,
+} from '../data/mockAcademicData';
 
 interface LoginViewProps {
   onLoginSuccess: (email: string) => void;
@@ -31,11 +45,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     onLoginSuccess(email.trim().toLowerCase());
   };
 
-  const handleDemoLogin = () => {
+  const handleQuickDemo = (demoEmail: string) => {
     setEmailError(undefined);
     setPasswordError(undefined);
     setFormError(undefined);
-    onLoginSuccess(DEMO_STUDENT.email);
+    onLoginSuccess(demoEmail);
   };
 
   return (
@@ -60,7 +74,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               Portal Unificado de Gestión Estudiantil
             </h2>
             <p className="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed">
-              Administra tu inscripción de asignaturas, consulta tu horario semanal en tiempo real y emite certificados oficiales con firma electrónica avanzada.
+              Administra tu inscripción de asignaturas, consulta tu horario semanal en tiempo real y emite certificados oficiales con validación digital mediante folio único y código QR verificable.
             </p>
           </div>
         </div>
@@ -193,18 +207,38 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
 
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-slate-200" />
-            <span className="text-xs text-slate-500">Acceso para demostración</span>
+            <span className="text-xs text-slate-500">Acceso rápido por perfil</span>
             <div className="h-px flex-1 bg-slate-200" />
           </div>
 
-          <button
-            type="button"
-            onClick={handleDemoLogin}
-            className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0284C7] cursor-pointer"
-          >
-            <UserCheck className="w-4 h-4 shrink-0" />
-            <span>Ingreso Rápido Demo (Estudiante)</span>
-          </button>
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => handleQuickDemo(DEMO_STUDENT.email)}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0284C7] cursor-pointer"
+            >
+              <UserCheck className="w-4 h-4 shrink-0" />
+              <span>Ingreso Rápido Demo (Estudiante)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleQuickDemo(DEMO_TEACHER.email)}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-[#1B365D]/25 bg-slate-50 hover:bg-[#1B365D]/8 text-[#1B365D] text-sm font-semibold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1B365D] cursor-pointer"
+            >
+              <BookOpenCheck className="w-4 h-4 shrink-0 text-[#0284C7]" />
+              <span>Ingreso Rápido Demo (Docente)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleQuickDemo(DEMO_DIRECTOR.email)}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-[#1B365D]/25 bg-slate-50 hover:bg-[#1B365D]/8 text-[#1B365D] text-sm font-semibold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1B365D] cursor-pointer"
+            >
+              <Briefcase className="w-4 h-4 shrink-0 text-[#0284C7]" />
+              <span>Ingreso Rápido Demo (Director de Carrera)</span>
+            </button>
+          </div>
 
           <p className="mt-5 text-center text-xs text-slate-500 [text-wrap:balance]">
             Servicios Informáticos · Universidad Politécnica del Sur
