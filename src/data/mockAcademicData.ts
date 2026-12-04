@@ -1,6 +1,16 @@
-import { Course, GradeRecord, StudentProfile } from '../types/academic';
+import {
+  AttendanceSession,
+  Course,
+  CourseEnrollmentRosterEntry,
+  GradeRecord,
+  HistoricalPeriodReportRow,
+  StudentProfile,
+} from '../types/academic';
+
+export const MAX_ENROLLMENT_CREDITS = 30;
 
 export const DEMO_STUDENT: StudentProfile = {
+  id: 'est-darien',
   name: 'Darien Carrasco',
   rut: '20.845.319-7',
   email: 'darien.carrasco@upsur.cl',
@@ -11,13 +21,26 @@ export const DEMO_STUDENT: StudentProfile = {
   currentPeriod: '2026-2',
   cohort: 2024,
   approvedCourses: [
-    'INF-101', // Fundamentos de Programación
-    'INF-202', // Modelamiento de Datos
-    'INF-204', // Análisis de Sistemas
-    'INF-205', // Programación Orientada a Objetos
-    'INF-206', // Redes de Datos
-    'MAT-201', // Álgebra Lineal
+    'INF-101',
+    'INF-202',
+    'INF-204',
+    'INF-205',
+    'INF-206',
+    'MAT-201',
   ],
+};
+
+export const DEMO_TEACHER = {
+  name: 'Dr. Rodrigo Villalobos',
+  email: 'rodrigo.villalobos.docente@upsur.cl',
+  subtitle: 'Docente · Ing. en Informática',
+  assignedCourseCodes: ['INF-210', 'INF-304'],
+};
+
+export const DEMO_DIRECTOR = {
+  name: 'Mg. Carolina Valdivia',
+  email: 'carolina.valdivia.director@upsur.cl',
+  subtitle: 'Directora de Carrera · Ing. en Informática',
 };
 
 export const INITIAL_ENROLLED_COURSES: Course[] = [
@@ -59,7 +82,7 @@ export const INITIAL_COURSE_CATALOG: Course[] = [
     id: 'inf-304',
     code: 'INF-304',
     name: 'Arquitectura de Software',
-    professor: 'Dr. Matías Sepúlveda',
+    professor: 'Dr. Rodrigo Villalobos',
     credits: 6,
     totalSeats: 35,
     availableSeats: 11,
@@ -149,16 +172,6 @@ export const INITIAL_COURSE_CATALOG: Course[] = [
 
 export const INITIAL_GRADES_SUMMARY: GradeRecord[] = [
   {
-    code: 'INF-210',
-    name: 'Sistemas Operativos',
-    professor: 'Dr. Rodrigo Villalobos',
-    credits: 5,
-    partialGrades: [6.1, 5.8],
-    average: 6.0,
-    attendancePercent: 94,
-    status: 'En curso',
-  },
-  {
     code: 'INF-204',
     name: 'Análisis de Sistemas',
     professor: 'Mg. Carolina Valdivia',
@@ -187,6 +200,296 @@ export const INITIAL_GRADES_SUMMARY: GradeRecord[] = [
     average: 5.7,
     attendancePercent: 89,
     status: 'Aprobado',
+  },
+];
+
+// Shared active rosters across Teacher & Director & Student (Period 2026-2)
+export const INITIAL_ROSTER_RECORDS: CourseEnrollmentRosterEntry[] = [
+  // INF-210 Sistemas Operativos (Dr. Rodrigo Villalobos) - includes Darien Carrasco
+  {
+    studentId: 'est-darien',
+    studentName: 'Darien Carrasco',
+    rut: '20.845.319-7',
+    email: 'darien.carrasco@upsur.cl',
+    courseCode: 'INF-210',
+    partialGrades: [6.1, 5.8, 6.1],
+  },
+  {
+    studentId: 'est-camila',
+    studentName: 'Camila Rojas',
+    rut: '21.104.582-3',
+    email: 'camila.rojas@upsur.cl',
+    courseCode: 'INF-210',
+    partialGrades: [5.4, 5.8, 5.6],
+  },
+  {
+    studentId: 'est-matias',
+    studentName: 'Matías Hernández',
+    rut: '20.619.842-1',
+    email: 'matias.hernandez@upsur.cl',
+    courseCode: 'INF-210',
+    partialGrades: [3.2, 3.6, 3.5],
+  },
+  {
+    studentId: 'est-valentina',
+    studentName: 'Valentina Soto',
+    rut: '21.390.118-K',
+    email: 'valentina.soto@upsur.cl',
+    courseCode: 'INF-210',
+    partialGrades: [4.5, 4.2, 4.4],
+  },
+  {
+    studentId: 'est-bastian',
+    studentName: 'Bastián Morales',
+    rut: '20.992.410-5',
+    email: 'bastian.morales@upsur.cl',
+    courseCode: 'INF-210',
+    partialGrades: [3.8, 3.9, 3.7],
+  },
+
+  // INF-304 Arquitectura de Software (Dr. Rodrigo Villalobos)
+  {
+    studentId: 'est-camila',
+    studentName: 'Camila Rojas',
+    rut: '21.104.582-3',
+    email: 'camila.rojas@upsur.cl',
+    courseCode: 'INF-304',
+    partialGrades: [6.0, 6.2, 5.9],
+  },
+  {
+    studentId: 'est-fernanda',
+    studentName: 'Fernanda Araya',
+    rut: '20.731.904-8',
+    email: 'fernanda.araya@upsur.cl',
+    courseCode: 'INF-304',
+    partialGrades: [5.1, 4.9, 5.3],
+  },
+  {
+    studentId: 'est-diego',
+    studentName: 'Diego Poblete',
+    rut: '21.015.673-4',
+    email: 'diego.poblete@upsur.cl',
+    courseCode: 'INF-304',
+    partialGrades: [3.5, 3.4, 3.8],
+  },
+  {
+    studentId: 'est-ignacia',
+    studentName: 'Ignacia Contreras',
+    rut: '21.488.219-2',
+    email: 'ignacia.contreras@upsur.cl',
+    courseCode: 'INF-304',
+    partialGrades: [6.5, 6.3, 6.7],
+  },
+  {
+    studentId: 'est-tomas',
+    studentName: 'Tomás Figueroa',
+    rut: '20.512.880-6',
+    email: 'tomas.figueroa@upsur.cl',
+    courseCode: 'INF-304',
+    partialGrades: [4.8, 4.5, 4.6],
+  },
+
+  // Additional students in INF-301 & INF-306 for Career Director visibility
+  {
+    studentId: 'est-diego',
+    studentName: 'Diego Poblete',
+    rut: '21.015.673-4',
+    email: 'diego.poblete@upsur.cl',
+    courseCode: 'INF-301',
+    partialGrades: [3.9, 3.6, 3.8],
+  },
+  {
+    studentId: 'est-valentina',
+    studentName: 'Valentina Soto',
+    rut: '21.390.118-K',
+    email: 'valentina.soto@upsur.cl',
+    courseCode: 'INF-306',
+    partialGrades: [4.1, 4.4, 4.3],
+  },
+  {
+    studentId: 'est-fernanda',
+    studentName: 'Fernanda Araya',
+    rut: '20.731.904-8',
+    email: 'fernanda.araya@upsur.cl',
+    courseCode: 'INF-306',
+    partialGrades: [5.5, 5.7, 5.8],
+  },
+];
+
+export const INITIAL_ATTENDANCE_SESSIONS: AttendanceSession[] = [
+  // INF-210 sessions (3 closed + 1 open today)
+  {
+    id: 'INF-210_2026-11-19',
+    courseCode: 'INF-210',
+    date: '2026-11-19',
+    label: '19 Nov 2026 · Sesión #12 (Cerrada)',
+    closed: true,
+    records: {
+      'est-darien': 'present',
+      'est-camila': 'present',
+      'est-matias': 'absent',
+      'est-valentina': 'absent',
+      'est-bastian': 'present',
+    },
+  },
+  {
+    id: 'INF-210_2026-11-26',
+    courseCode: 'INF-210',
+    date: '2026-11-26',
+    label: '26 Nov 2026 · Sesión #13 (Cerrada)',
+    closed: true,
+    records: {
+      'est-darien': 'present',
+      'est-camila': 'present',
+      'est-matias': 'absent',
+      'est-valentina': 'present',
+      'est-bastian': 'absent',
+    },
+  },
+  {
+    id: 'INF-210_2026-11-28',
+    courseCode: 'INF-210',
+    date: '2026-11-28',
+    label: '28 Nov 2026 · Sesión #14 (Cerrada)',
+    closed: true,
+    records: {
+      'est-darien': 'present',
+      'est-camila': 'present',
+      'est-matias': 'present',
+      'est-valentina': 'absent',
+      'est-bastian': 'present',
+    },
+  },
+  {
+    id: 'INF-210_2026-12-03',
+    courseCode: 'INF-210',
+    date: '2026-12-03',
+    label: '03 Dic 2026 · Sesión #15 (Hoy · Abierta)',
+    closed: false,
+    records: {
+      'est-darien': 'present',
+      'est-camila': 'present',
+      'est-matias': 'absent',
+      'est-valentina': 'absent',
+      'est-bastian': 'present',
+    },
+  },
+
+  // INF-304 sessions (2 closed + 1 open today)
+  {
+    id: 'INF-304_2026-11-23',
+    courseCode: 'INF-304',
+    date: '2026-11-23',
+    label: '23 Nov 2026 · Sesión #13 (Cerrada)',
+    closed: true,
+    records: {
+      'est-camila': 'present',
+      'est-fernanda': 'present',
+      'est-diego': 'absent',
+      'est-ignacia': 'present',
+      'est-tomas': 'absent',
+    },
+  },
+  {
+    id: 'INF-304_2026-11-30',
+    courseCode: 'INF-304',
+    date: '2026-11-30',
+    label: '30 Nov 2026 · Sesión #14 (Cerrada)',
+    closed: true,
+    records: {
+      'est-camila': 'present',
+      'est-fernanda': 'present',
+      'est-diego': 'present',
+      'est-ignacia': 'present',
+      'est-tomas': 'present',
+    },
+  },
+  {
+    id: 'INF-304_2026-12-03',
+    courseCode: 'INF-304',
+    date: '2026-12-03',
+    label: '03 Dic 2026 · Sesión #15 (Hoy · Abierta)',
+    closed: false,
+    records: {
+      'est-camila': 'present',
+      'est-fernanda': 'present',
+      'est-diego': 'absent',
+      'est-ignacia': 'present',
+      'est-tomas': 'present',
+    },
+  },
+
+  // Sessions for INF-301 & INF-306 so Director metrics calculate consistently
+  {
+    id: 'INF-301_2026-11-25',
+    courseCode: 'INF-301',
+    date: '2026-11-25',
+    label: '25 Nov 2026 · Sesión #13 (Cerrada)',
+    closed: true,
+    records: { 'est-diego': 'absent' },
+  },
+  {
+    id: 'INF-301_2026-12-02',
+    courseCode: 'INF-301',
+    date: '2026-12-02',
+    label: '02 Dic 2026 · Sesión #14 (Cerrada)',
+    closed: true,
+    records: { 'est-diego': 'present' },
+  },
+  {
+    id: 'INF-306_2026-11-26',
+    courseCode: 'INF-306',
+    date: '2026-11-26',
+    label: '26 Nov 2026 · Sesión #13 (Cerrada)',
+    closed: true,
+    records: { 'est-valentina': 'absent', 'est-fernanda': 'present' },
+  },
+  {
+    id: 'INF-306_2026-12-01',
+    courseCode: 'INF-306',
+    date: '2026-12-01',
+    label: '01 Dic 2026 · Sesión #14 (Cerrada)',
+    closed: true,
+    records: { 'est-valentina': 'present', 'est-fernanda': 'present' },
+  },
+];
+
+export const HISTORICAL_REPORT_2026_1: HistoricalPeriodReportRow[] = [
+  {
+    period: '2026-1',
+    courseCode: 'INF-204',
+    courseName: 'Análisis de Sistemas',
+    enrolledCount: 34,
+    approvedRate: 85,
+    failedRate: 15,
+    absenceRate: 9,
+  },
+  {
+    period: '2026-1',
+    courseCode: 'INF-202',
+    courseName: 'Modelamiento de Datos',
+    enrolledCount: 35,
+    approvedRate: 80,
+    failedRate: 20,
+    absenceRate: 12,
+  },
+  {
+    period: '2026-1',
+    courseCode: 'INF-206',
+    courseName: 'Redes de Datos',
+    enrolledCount: 31,
+    approvedRate: 77,
+    failedRate: 23,
+    absenceRate: 14,
+  },
+  {
+    period: '2026-1',
+    courseCode: 'INF-205',
+    courseName: 'Programación Orientada a Objetos',
+    enrolledCount: 35,
+    approvedRate: 74,
+    failedRate: 26,
+    absenceRate: 16,
   },
 ];
 
