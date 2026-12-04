@@ -1,20 +1,20 @@
-# SIGA — Sistema Integrado de Gestión Académica
-**Universidad Politécnica del Sur**
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-Prototipo web funcional desarrollado para la **Evaluación Parcial N°3.1** de la asignatura **Ingeniería de Requisitos (RQY1101)** mediante metodología ágil Scrum (Sprint 1).
+# Run and deploy your AI Studio app
 
-## Integrantes — Equipo 11
-* **Darien Carrasco**
-* **Gerardo Linco**
+This contains everything you need to run your app locally.
 
-## Funcionalidades Implementadas (Sprint 1)
-* **HU-01:** Autenticación institucional (`@upsur.cl`) y acceso rápido de demostración.
-* **HU-02.1:** Portal Estudiante con métricas de carga académica y navegación directa.
-* **HU-03.1:** Inscripción de asignaturas con validación de cupos, prerrequisitos y topes horarios en tiempo real.
-* **HU-04:** Consulta de horario semanal dinámico (Lunes a Sábado).
-* **HU-05:** Resumen curricular de notas y asistencia.
-* **HU-06:** Emisión de Certificado de Alumno Regular digital con folio único, Firma Electrónica Avanzada (Ley N° 19.799) y código QR verificable.
+View your app in AI Studio: https://ai.studio/apps/a9a4a2e8-7d73-48e0-97af-38cdc8dd8975
 
-## Ejecución local
-1. Instalar dependencias: `npm install` (o `bun install`)
-2. Iniciar servidor de desarrollo: `npm run dev`
+## Run Locally
+
+**Prerequisites:**  Node.js
+
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
