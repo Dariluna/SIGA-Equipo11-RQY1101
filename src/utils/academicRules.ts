@@ -1,11 +1,23 @@
 import {
+  AttendanceSession,
+  AuthSession,
   CertificateData,
   Course,
+  CourseEnrollmentRosterEntry,
   EnrollmentReceipt,
+  HistoricalPeriodReportRow,
+  RiskLevel,
   ScheduleBlock,
   StudentProfile,
+  StudentRiskSummary,
   ValidationResult,
 } from '../types/academic';
+import {
+  DEMO_DIRECTOR,
+  DEMO_STUDENT,
+  DEMO_TEACHER,
+  MAX_ENROLLMENT_CREDITS,
+} from '../data/mockAcademicData';
 
 export interface LoginValidationResult {
   valid: boolean;
@@ -44,6 +56,35 @@ export function validateLoginForm(email: string, password: string): LoginValidat
   };
 }
 
+export function resolveSessionFromEmail(email: string): AuthSession {
+  const normalized = email.trim().toLowerCase();
+
+  if (normalized.includes('director')) {
+    return {
+      role: 'director',
+      displayName: DEMO_DIRECTOR.name,
+      headerSubtitle: DEMO_DIRECTOR.subtitle,
+      email: normalized,
+    };
+  }
+
+  if (normalized.includes('docente')) {
+    return {
+      role: 'teacher',
+      displayName: DEMO_TEACHER.name,
+      headerSubtitle: DEMO_TEACHER.subtitle,
+      email: normalized,
+    };
+  }
+
+  return {
+    role: 'student',
+    displayName: DEMO_STUDENT.name,
+    headerSubtitle: DEMO_STUDENT.shortCareer,
+    email: normalized,
+  };
+}
+
 export function timeToMinutes(time: string): number {
   const [hoursStr, minutesStr] = time.split(':');
   const hours = Number(hoursStr);
@@ -72,6 +113,31 @@ export function findScheduleConflict(course: Course, comparisonCourses: Course[]
     }
   }
   return null;
+}
+
+export function calculateCreditsProgress(
+  enrolledCourses: Course[],
+  selectedCourses: Course[],
+  maxCredits: number = MAX_ENROLLMENT_CREDITS
+): {
+  enrolledCredits: number;
+  selectedCredits: number;
+  totalCredits: number;
+  maxCredits: number;
+  percent: number;
+} {
+  const enrolledCredits = enrolledCourses.reduce((sum, c) => sum + c.credits, 0);
+  const selectedCredits = selectedCourses.reduce((sum, c) => sum + c.credits, 0);
+  const totalCredits = enrolledCredits + selectedCredits;
+  const percent = Math.min(100, Math.round((totalCredits / maxCredits) * 100));
+
+  return {
+    enrolledCredits,
+    selectedCredits,
+    totalCredits,
+    maxCredits,
+    percent,
+  };
 }
 
 export function canSelectCourse(
@@ -119,6 +185,15 @@ export function canSelectCourse(
       reason: 'SCHEDULE_CONFLICT',
       conflictCourseName: conflictCourse.name,
       message: `Tope horario detectado con ${conflictCourse.name}`,
+    };
+  }
+
+  const { totalCredits, maxCredits } = calculateCreditsProgress(enrolledCourses, selectedCourses);
+  if (totalCredits + course.credits > maxCredits) {
+    return {
+      ok: false,
+      reason: 'MAX_CREDITS_EXCEEDED',
+      message: `Al agregar ${course.name} (${course.credits} cr.) superarías el máximo permitido de ${maxCredits} créditos semestrales.`,
     };
   }
 
@@ -211,6 +286,7 @@ export function buildCertificateData(student: StudentProfile): CertificateData {
     issuedDateFormatted,
     verificationUrl: `https://siga.upsur.cl/verificar/${folio}`,
     signatureHash: `UPSUR-${hashPartA}-${hashPartB}`,
+    status: 'Vigente',
   };
 }
 
@@ -218,4 +294,202 @@ export function formatScheduleBlocks(blocks: ScheduleBlock[]): string {
   return blocks
     .map((b) => `${b.day.slice(0, 3)} ${b.startTime}-${b.endTime}`)
     .join(' · ');
+}
+
+export function validateGradeValue(raw: string): { valid: boolean; value?: number; error?: string } {
+  const normalized = raw.replace(',', '.').trim();
+  if (!normalized) {
+    return { valid: false, error: 'Ingresa una nota entre 1.0 y 7.0.' };
+  }
+  const num = Number(normalized);
+  if (Number.isNaN(num)) {
+    return { valid: false, error: 'Formato numérico inválido.' };
+  }
+  if (num < 1.0 || num > 7.0) {
+    return { valid: false, error: 'La nota debe estar entre 1.0 y 7.0.' };
+  }
+  return { valid: true, value: Math.round(num * 10) / 10 };
+}
+
+export function calculateGradeAverage(grades: number[]): number {
+  if (grades.length === 0) return 0;
+  const sum = grades.reduce((acc, g) => acc + g, 0);
+  return Math.round((sum / grades.length) * 10) / 10;
+}
+
+export function calculateStudentCourseAttendance(
+  sessions: AttendanceSession[],
+  courseCode: string,
+  studentId: string
+): number {
+  const courseSessions = sessions.filter(
+    (s) => s.courseCode === courseCode && s.records[studentId] !== undefined
+  );
+  if (courseSessions.length === 0) return 100;
+  const presentCount = courseSessions.filter(
+    (s) => s.records[studentId] === 'present'
+  ).length;
+  return Math.round((presentCount / courseSessions.length) * 100);
+}
+
+export function calculateStudentOverallAttendance(
+  sessions: AttendanceSession[],
+  studentId: string
+): number {
+  const studentSessions = sessions.filter((s) => s.records[studentId] !== undefined);
+  if (studentSessions.length === 0) return 100;
+  const presentCount = studentSessions.filter(
+    (s) => s.records[studentId] === 'present'
+  ).length;
+  return Math.round((presentCount / studentSessions.length) * 100);
+}
+
+export function evaluateStudentRisk(
+  average: number,
+  attendancePercent: number
+): { riskLevel: RiskLevel; reasons: string[] } {
+  const reasons: string[] = [];
+  const lowAverage = average > 0 && average < 4.0;
+  const lowAttendance = attendancePercent < 75;
+
+  if (lowAverage) {
+    reasons.push(`Promedio bajo 4.0 (${average.toFixed(1)})`);
+  }
+  if (lowAttendance) {
+    reasons.push(`Asistencia bajo 75% (${attendancePercent}%)`);
+  }
+
+  if (!lowAverage && !lowAttendance) {
+    return { riskLevel: 'none', reasons: [] };
+  }
+
+  if ((lowAverage && lowAttendance) || average < 3.5 || attendancePercent < 60) {
+    return { riskLevel: 'critical', reasons };
+  }
+
+  return { riskLevel: 'moderate', reasons };
+}
+
+export function buildDirectorRiskSummaries(
+  roster: CourseEnrollmentRosterEntry[],
+  sessions: AttendanceSession[],
+  derivedMap: Record<string, string>
+): StudentRiskSummary[] {
+  const grouped = new Map<
+    string,
+    {
+      studentId: string;
+      studentName: string;
+      rut: string;
+      averages: number[];
+      coursesAffected: string[];
+    }
+  >();
+
+  for (const entry of roster) {
+    const avg = calculateGradeAverage(entry.partialGrades);
+    const existing = grouped.get(entry.studentId);
+    if (!existing) {
+      grouped.set(entry.studentId, {
+        studentId: entry.studentId,
+        studentName: entry.studentName,
+        rut: entry.rut,
+        averages: avg > 0 ? [avg] : [],
+        coursesAffected: [entry.courseCode],
+      });
+    } else {
+      if (avg > 0) existing.averages.push(avg);
+      if (!existing.coursesAffected.includes(entry.courseCode)) {
+        existing.coursesAffected.push(entry.courseCode);
+      }
+    }
+  }
+
+  const summaries: StudentRiskSummary[] = [];
+  for (const item of grouped.values()) {
+    const overallAverage =
+      item.averages.length > 0
+        ? Math.round(
+            (item.averages.reduce((a, b) => a + b, 0) / item.averages.length) * 10
+          ) / 10
+        : 0;
+    const overallAttendance = calculateStudentOverallAttendance(
+      sessions,
+      item.studentId
+    );
+    const { riskLevel, reasons } = evaluateStudentRisk(
+      overallAverage,
+      overallAttendance
+    );
+
+    summaries.push({
+      studentId: item.studentId,
+      studentName: item.studentName,
+      rut: item.rut,
+      career: 'Ingeniería en Informática',
+      overallAverage,
+      overallAttendance,
+      riskLevel,
+      riskReasons: reasons,
+      coursesAffected: item.coursesAffected,
+      derivedToTutoring: Boolean(derivedMap[item.studentId]),
+      derivedAt: derivedMap[item.studentId],
+    });
+  }
+
+  const order: Record<RiskLevel, number> = {
+    critical: 0,
+    moderate: 1,
+    none: 2,
+  };
+
+  return summaries.sort((a, b) => order[a.riskLevel] - order[b.riskLevel]);
+}
+
+export function buildCurrentPeriodReportRows(
+  roster: CourseEnrollmentRosterEntry[],
+  sessions: AttendanceSession[],
+  courseNamesByCode: Record<string, string>
+): HistoricalPeriodReportRow[] {
+  const byCourse = new Map<string, CourseEnrollmentRosterEntry[]>();
+  for (const entry of roster) {
+    const list = byCourse.get(entry.courseCode) ?? [];
+    list.push(entry);
+    byCourse.set(entry.courseCode, list);
+  }
+
+  const rows: HistoricalPeriodReportRow[] = [];
+  for (const [courseCode, entries] of byCourse.entries()) {
+    const total = entries.length;
+    if (total === 0) continue;
+
+    let approved = 0;
+    let attendanceSum = 0;
+
+    for (const entry of entries) {
+      const avg = calculateGradeAverage(entry.partialGrades);
+      const att = calculateStudentCourseAttendance(sessions, courseCode, entry.studentId);
+      attendanceSum += att;
+      if (avg >= 4.0 && att >= 75) {
+        approved += 1;
+      }
+    }
+
+    const approvedRate = Math.round((approved / total) * 100);
+    const failedRate = 100 - approvedRate;
+    const avgAttendance = Math.round(attendanceSum / total);
+    const absenceRate = Math.max(0, 100 - avgAttendance);
+
+    rows.push({
+      period: '2026-2',
+      courseCode,
+      courseName: courseNamesByCode[courseCode] || courseCode,
+      enrolledCount: total,
+      approvedRate,
+      failedRate,
+      absenceRate,
+    });
+  }
+
+  return rows.sort((a, b) => a.courseCode.localeCompare(b.courseCode));
 }
